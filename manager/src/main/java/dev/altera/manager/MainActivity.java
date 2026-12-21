@@ -58,7 +58,7 @@ public final class MainActivity extends Activity {
         TextView title = text("Altera Manager", 31, Color.WHITE, true);
         title.setPadding(0, dp(7), 0, dp(4));
         page.addView(title);
-        TextView intro = text("Choose a launcher build, inspect this device, and manage your Home app.", 15, MUTED, false);
+        TextView intro = text("TouchWiz 1.0.0 through One UI 6.1—with full icon sets, wallpapers, widgets, and animations, across Android phones.", 15, MUTED, false);
         intro.setLineSpacing(dp(3), 1f);
         page.addView(intro);
 

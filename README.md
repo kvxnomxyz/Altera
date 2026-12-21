@@ -1,6 +1,10 @@
 # Altera
 
-Altera is an open beta for running patched Samsung launcher generations through a cross-device launcher manager. The repository contains original Altera source and build tooling; it does not redistribute Samsung APKs, frameworks, keys, or firmware. Supply launcher APKs you are entitled to use.
+**TouchWiz 1.0.0 through One UI 6.1, with the full icon sets, wallpapers, widgets, and animations—across Android phones.**
+
+Altera is an open beta for bringing the Samsung launcher experience across device brands and Android generations. Each launcher generation should carry its matching assets and behavior instead of borrowing a newer generation's look. The repository contains original Altera source and build tooling; it does not redistribute Samsung APKs, frameworks, keys, or firmware. Supply launcher APKs and assets you are entitled to use.
+
+The advertised product range is TouchWiz 1.0.0 through One UI 6.1, including full generation-matched icon sets, wallpapers, widget support, and animations. The current beta is only a first build against TouchWiz Home 6.1.90.9; the full version and feature range is still under development and has not been runtime-validated.
 
 ## Beta application IDs
 
@@ -37,7 +41,7 @@ The build tools should keep app IDs distinct and remove Samsung's shared UID whe
 
 ## Beta status
 
-This is an early source beta. Manager and two launcher variants can be built from user-supplied APKs. The variants built locally from the 2020 input have not been installed or launched on-device. Other launcher generations and Samsung-only operations beyond CSC/FloatingFeature queries remain unverified. Build success alone is not runtime compatibility.
+This is an early source beta toward the advertised TouchWiz 1.0.0–One UI 6.1 experience. Manager and two launcher variants can be built from the user-supplied 6.1.90.9 APK. The variants built locally have not been installed or launched on-device. The historical generations, full asset sets, wallpaper integration, widgets, animations, and Samsung-only operations beyond CSC/FloatingFeature queries remain unverified.
 
 ## Security and privacy
 

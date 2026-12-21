@@ -1,5 +1,7 @@
 # Beta status
 
+Advertised product target: TouchWiz 1.0.0 through One UI 6.1, including full generation-matched icon sets, wallpapers, widgets, and animations.
+
 ## Built locally
 
 - Manager: `dev.altera.manager`, Android API 19+, debug build.
@@ -11,6 +13,7 @@ All three builds completed locally. APK signatures were verified for the two lau
 ## Known gaps
 
 - Experimental and Universal currently consume the user's TouchWiz 6.1.90.9 input only; historical generations have not been patched.
+- The complete historical icon and wallpaper collections have not been cataloged or included. Widget and animation coverage is not yet demonstrated.
 - Universal's bridge covers only two feature-query wrappers. Bixby, DeX, Knox, Samsung widgets, Samsung backup, DVFS, badges, and other private framework calls need separate implementations or explicit fallbacks.
 - Manager is a basic Home screen and app list, not a feature-complete launcher.
 - Public GitHub source excludes Samsung APK inputs and all derived launcher APKs. Users build locally from APKs they are entitled to use.

@@ -18,4 +18,6 @@ The Universal beta routes the launcher's CSC and FloatingFeature wrapper lookups
 
 ## Compatibility matrix policy
 
-Track each source APK independently. Record Android min/target API, binary architecture, class/method references, install behavior, startup behavior, launcher behavior, and whether a physical device or emulator was used. Keep Experimental and Universal artifacts separate and include a source APK SHA-256 in every build record.
+The product target is TouchWiz 1.0.0 through One UI 6.1 with the complete matching icon sets, wallpapers, widgets, and animations for each generation. Track launcher code and resource assets together by source generation so a port does not mix artwork or behavior from unrelated releases. Widget support must distinguish Android-hosted widgets from Samsung widgets that require privileged platform services.
+
+Track each source APK independently. Record Android min/target API, binary architecture, class/method references, install behavior, startup behavior, asset completeness, launcher behavior, and whether a physical device or emulator was used. Keep Experimental and Universal artifacts separate and include a source APK SHA-256 in every build record.
