@@ -19,8 +19,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
-import android.widget.TabHost;
-import android.widget.TabWidget;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -47,6 +45,8 @@ public final class MainActivity extends Activity {
     private static final int MINT = Color.rgb(51, 181, 229);
     private static final int MUTED = Color.rgb(172, 184, 194);
     private static final String[] TABS = {"Launchers", "Apply", "Settings", "About", "Credits", "Download", "Sources", "Error Reporting"};
+    private FrameLayout contentHost;
+    private LinearLayout tabButtons;
     private int selectedTab = 0;
     private final List<String> diagnostics = new ArrayList<>();
     private final List<File> installQueue = new ArrayList<>();
@@ -86,34 +86,57 @@ public final class MainActivity extends Activity {
         top.addView(beta);
         shell.addView(top, new LinearLayout.LayoutParams(-1, dp(52)));
 
-        TabHost host = new TabHost(this);
-        LinearLayout tabsAndContent = new LinearLayout(this);
-        tabsAndContent.setOrientation(LinearLayout.VERTICAL);
-        TabWidget tabs = new TabWidget(this);
-        tabs.setId(android.R.id.tabs);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabButtons = new LinearLayout(this);
+        tabButtons.setOrientation(LinearLayout.HORIZONTAL);
         HorizontalScrollView tabScroller = new HorizontalScrollView(this);
         tabScroller.setHorizontalScrollBarEnabled(false);
         tabScroller.setFillViewport(false);
-        tabScroller.addView(tabs, new HorizontalScrollView.LayoutParams(-2, -1));
-        tabsAndContent.addView(tabScroller, new LinearLayout.LayoutParams(-1, dp(52)));
-        FrameLayout content = new FrameLayout(this);
-        content.setId(android.R.id.tabcontent);
-        tabsAndContent.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
-        host.addView(tabsAndContent, new TabHost.LayoutParams(-1, -1));
-        host.setup();
+        tabScroller.addView(tabButtons, new HorizontalScrollView.LayoutParams(-2, -1));
+        shell.addView(tabScroller, new LinearLayout.LayoutParams(-1, dp(49)));
+        contentHost = new FrameLayout(this);
+        shell.addView(contentHost, new LinearLayout.LayoutParams(-1, 0, 1));
         for (int i = 0; i < TABS.length; i++) {
             final int tab = i;
-            host.addTab(host.newTabSpec("tab-" + i).setIndicator(TABS[i])
-                    .setContent(tag -> createTabPage(tab)));
+            LinearLayout indicator = new LinearLayout(this);
+            indicator.setOrientation(LinearLayout.VERTICAL);
+            indicator.setGravity(Gravity.CENTER);
+            indicator.setPadding(dp(13), 0, dp(13), 0);
+            TextView label = text(TABS[i], 13, i == selectedTab ? MINT : Color.WHITE, true);
+            label.setGravity(Gravity.CENTER);
+            View underline = new View(this);
+            underline.setBackgroundColor(i == selectedTab ? MINT : Color.TRANSPARENT);
+            indicator.addView(label, new LinearLayout.LayoutParams(-2, 0, 1));
+            indicator.addView(underline, new LinearLayout.LayoutParams(-1, dp(3)));
+            indicator.setClickable(true);
+            indicator.setFocusable(true);
+            indicator.setBackgroundResource(android.R.drawable.list_selector_background);
+            indicator.setOnClickListener(v -> showTab(tab));
+            tabButtons.addView(indicator, new LinearLayout.LayoutParams(-2, -1));
         }
-        host.setOnTabChangedListener(tag -> {
-            for (int i = 0; i < TABS.length; i++) if (tag.equals("tab-" + i)) selectedTab = i;
-            currentAction = "Opened " + TABS[selectedTab] + " tab";
-        });
-        shell.addView(host, new LinearLayout.LayoutParams(-1, 0, 1));
+        showTab(selectedTab);
         setContentView(shell);
-        host.setCurrentTab(selectedTab);
+    }
+
+    private void showTab(int index) {
+        selectedTab = index;
+        currentAction = "Opened " + TABS[index] + " tab";
+        contentHost.removeAllViews();
+        contentHost.addView(createTabPage(index), new FrameLayout.LayoutParams(-1, -1));
+        for (int i = 0; i < tabButtons.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) tabButtons.getChildAt(i);
+            TextView label = (TextView) item.getChildAt(0);
+            View underline = item.getChildAt(1);
+            label.setTextColor(i == index ? MINT : Color.WHITE);
+            underline.setBackgroundColor(i == index ? MINT : Color.TRANSPARENT);
+        }
+        View selected = tabButtons.getChildAt(index);
+        selected.post(() -> {
+            int left = selected.getLeft();
+            int right = selected.getRight();
+            int scrollX = Math.max(0, left - dp(24));
+            if (right > getWindow().getDecorView().getWidth()) tabButtons.getParent().requestChildFocus(selected, selected);
+            ((HorizontalScrollView) tabButtons.getParent()).smoothScrollTo(scrollX, 0);
+        });
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
