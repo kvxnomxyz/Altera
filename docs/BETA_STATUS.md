@@ -5,6 +5,8 @@ Advertised product target: TouchWiz 1.0.0 through One UI 6.1, including full gen
 ## Built locally
 
 - Manager: `dev.altera.manager`, Android API 19+, debug build.
+- Manager downloads beta variants from the BinDB `base.xml` index, validates the indexed sizes and SHA-256 hashes, supports multi-select installs, and auto-selects Experimental on Samsung devices or Universal on other devices.
+- Manager's diagnostics upload is user initiated, uses a non-persisted BinDB upload key, and creates a private item by default.
 - Experimental 6.1.90.9: `dev.altera.launcher.experimental`, Samsung startup hooks removed, fallback Samsung API classes included.
 - Universal 6.1.90.9: `dev.altera.launcher.universal`, CSC and FloatingFeature calls routed to Manager's ContentProvider with fallback values.
 

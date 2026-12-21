@@ -17,6 +17,8 @@ The advertised product range is TouchWiz 1.0.0 through One UI 6.1, including ful
 ## What works in this beta
 
 - Altera Manager identifies the Android device, checks for the two variant IDs, opens an installed variant, opens Android Home settings, and provides a basic app list when selected as Home.
+- Manager reads the BinDB beta release index, offers multi-select downloads, verifies the APK size and SHA-256, and hands each APK to Android's installer. The auto setup choice selects Experimental on Samsung devices and Universal on other brands. The two variants have distinct app IDs and can be installed together.
+- Manager can collect its own recent actions and exception traces, plus basic device/build information, for an opt-in private BinDB diagnostic upload. It asks for a BinDB `files:upload` key when uploading and does not save that key.
 - Manager exposes a read-only, versioned ContentProvider contract at `content://dev.altera.manager.compat` for device profile and feature values. Users can configure typed fallback values in Manager.
 - Universal redirects the launcher's CSC and floating-feature wrapper methods to the Manager provider, then uses local fallback values if Manager is absent or does not define a value.
 - The manager is designed to run as an ordinary user app on Android API 19 and later.
