@@ -1,0 +1,16 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'dev.altera.manager'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'dev.altera.manager'
+        minSdk 19
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0-beta.1'
+    }
+}
