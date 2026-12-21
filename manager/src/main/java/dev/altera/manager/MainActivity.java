@@ -16,6 +16,11 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.TabHost;
+import android.widget.TabWidget;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -37,10 +42,12 @@ import java.util.Set;
 public final class MainActivity extends Activity {
     private static final String EXPERIMENTAL = "dev.altera.launcher.experimental";
     private static final String UNIVERSAL = "dev.altera.launcher.universal";
-    private static final int BG = Color.rgb(16, 21, 28);
-    private static final int PANEL = Color.rgb(28, 36, 46);
-    private static final int MINT = Color.rgb(169, 245, 208);
-    private static final int MUTED = Color.rgb(164, 177, 191);
+    private static final int BG = Color.rgb(18, 22, 27);
+    private static final int PANEL = Color.rgb(31, 39, 46);
+    private static final int MINT = Color.rgb(51, 181, 229);
+    private static final int MUTED = Color.rgb(172, 184, 194);
+    private static final String[] TABS = {"Launchers", "Apply", "Settings", "About", "Credits", "Download", "Sources", "Error Reporting"};
+    private int selectedTab = 0;
     private final List<String> diagnostics = new ArrayList<>();
     private final List<File> installQueue = new ArrayList<>();
     private int installIndex = 0;
@@ -48,6 +55,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) selectedTab = state.getInt("selected-tab", 0);
         String previousCrash = getSharedPreferences("diagnostics", MODE_PRIVATE).getString("last", null);
         if (previousCrash != null && !previousCrash.isEmpty()) diagnostics.add(previousCrash);
         Thread.UncaughtExceptionHandler previousHandler = Thread.getDefaultUncaughtExceptionHandler();
@@ -60,62 +68,196 @@ public final class MainActivity extends Activity {
             getWindow().setNavigationBarColor(BG);
         }
         getWindow().getDecorView().setSystemUiVisibility(0);
+        buildShell();
+    }
 
+    private void buildShell() {
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setBackgroundColor(BG);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(16), dp(10), dp(16), dp(10));
+        top.setBackgroundColor(Color.rgb(12, 16, 20));
+        TextView brand = text("ALTERA", 19, Color.WHITE, true);
+        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView beta = text("OPEN BETA  /  MANAGER", 11, MINT, true);
+        top.addView(beta);
+        shell.addView(top, new LinearLayout.LayoutParams(-1, dp(52)));
+
+        TabHost host = new TabHost(this);
+        LinearLayout tabsAndContent = new LinearLayout(this);
+        tabsAndContent.setOrientation(LinearLayout.VERTICAL);
+        TabWidget tabs = new TabWidget(this);
+        tabs.setId(android.R.id.tabs);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        HorizontalScrollView tabScroller = new HorizontalScrollView(this);
+        tabScroller.setHorizontalScrollBarEnabled(false);
+        tabScroller.setFillViewport(false);
+        tabScroller.addView(tabs, new HorizontalScrollView.LayoutParams(-2, -1));
+        tabsAndContent.addView(tabScroller, new LinearLayout.LayoutParams(-1, dp(52)));
+        FrameLayout content = new FrameLayout(this);
+        content.setId(android.R.id.tabcontent);
+        tabsAndContent.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        host.addView(tabsAndContent, new TabHost.LayoutParams(-1, -1));
+        host.setup();
+        for (int i = 0; i < TABS.length; i++) {
+            final int tab = i;
+            host.addTab(host.newTabSpec("tab-" + i).setIndicator(TABS[i])
+                    .setContent(tag -> createTabPage(tab)));
+        }
+        host.setOnTabChangedListener(tag -> {
+            for (int i = 0; i < TABS.length; i++) if (tag.equals("tab-" + i)) selectedTab = i;
+            currentAction = "Opened " + TABS[selectedTab] + " tab";
+        });
+        shell.addView(host, new LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(shell);
+        host.setCurrentTab(selectedTab);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        out.putInt("selected-tab", selectedTab);
+        super.onSaveInstanceState(out);
+    }
+
+    private View createTabPage(int tab) {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setBackgroundColor(BG);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(22), dp(28), dp(22), dp(24));
-        page.setBackgroundColor(BG);
+        page.setPadding(dp(16), dp(17), dp(16), dp(24));
         scroll.addView(page);
+        switch (tab) {
+            case 0: buildLaunchersPage(page); break;
+            case 1: buildApplyPage(page); break;
+            case 2: buildSettingsPage(page); break;
+            case 3: buildAboutPage(page); break;
+            case 4: buildCreditsPage(page); break;
+            case 5: buildDownloadPage(page); break;
+            case 6: buildSourcesPage(page); break;
+            case 7: buildErrorPage(page); break;
+            default: break;
+        }
+        return scroll;
+    }
 
-        TextView eyebrow = text("AL T E R A   /   OPEN BETA", 12, MINT, true);
-        page.addView(eyebrow);
-        TextView title = text("Altera Manager", 31, Color.WHITE, true);
-        title.setPadding(0, dp(7), 0, dp(4));
-        page.addView(title);
-        TextView intro = text("TouchWiz 1.0.0 through One UI 6.1—with full icon sets, wallpapers, widgets, and animations, across Android phones.", 15, MUTED, false);
-        intro.setLineSpacing(dp(3), 1f);
-        page.addView(intro);
-
-        TextView device = text("THIS DEVICE", 11, MINT, true);
-        device.setPadding(0, dp(24), 0, dp(9));
-        page.addView(device);
-        LinearLayout info = panel();
-        info.addView(text(Build.MANUFACTURER + "  ·  " + Build.MODEL, 17, Color.WHITE, true));
-        info.addView(text("Android API " + Build.VERSION.SDK_INT + "    •    Manager 0.1.0-beta.1", 13, MUTED, false));
-        page.addView(info, marginParams(0, 0, 0, 12));
-
-        TextView variants = text("LAUNCHER BUILDS", 11, MINT, true);
-        variants.setPadding(0, dp(10), 0, dp(9));
-        page.addView(variants);
-        page.addView(variantCard("Samsung Experimental", "Stripped Samsung launcher build. No client bridge required.", EXPERIMENTAL));
-        page.addView(variantCard("Universal", "Uses Altera’s versioned compatibility provider where a build has been wired to it.", UNIVERSAL), marginParams(0, dp(12), 0, 0));
-        Button autoSetup = button("Auto setup for this phone", false);
-        autoSetup.setOnClickListener(v -> autoSetup());
-        page.addView(autoSetup, marginParams(0, dp(14), 0, 0));
-        Button chooseBuilds = button("Choose beta builds · multi-select", false);
-        chooseBuilds.setOnClickListener(v -> chooseBuilds());
-        page.addView(chooseBuilds, marginParams(0, dp(9), 0, 0));
-
-        Button overrides = button("Configure Universal feature values", false);
-        overrides.setOnClickListener(v -> editFeatureOverride());
-        page.addView(overrides, marginParams(0, dp(14), 0, 0));
-
-        Button homeSettings = button("Open Home app settings", false);
-        homeSettings.setOnClickListener(v -> openHomeSettings());
-        LinearLayout.LayoutParams bp = marginParams(0, dp(18), 0, 0);
-        page.addView(homeSettings, bp);
-
-        Button report = button("Upload error diagnostics to BinDB", false);
-        report.setOnClickListener(v -> confirmDiagnostics());
-        page.addView(report, marginParams(0, dp(10), 0, 0));
-
-        TextView note = text("Beta note: launcher builds are produced from APKs you supply. The manager cannot grant Samsung signature permissions or reproduce every private Samsung service.", 12, MUTED, false);
-        note.setPadding(dp(2), dp(15), dp(2), 0);
-        page.addView(note);
+    private void buildLaunchersPage(LinearLayout page) {
+        page.addView(text("LAUNCHERS", 21, Color.WHITE, true));
+        page.addView(text("Pick a build to open, or install one from the beta channel.", 14, MUTED, false), marginParams(0, dp(5), 0, dp(14)));
+        devicePanel(page);
+        page.addView(variantCard("Samsung Experimental", "Stripped launcher build. Works without the Altera client bridge.", EXPERIMENTAL), marginParams(0, 0, 0, dp(9)));
+        page.addView(variantCard("Universal", "Uses Altera Manager's compatibility client for supported Samsung feature calls.", UNIVERSAL));
+        Button auto = button("Auto setup for this phone", false);
+        auto.setOnClickListener(v -> autoSetup());
+        page.addView(auto, marginParams(0, dp(12), 0, dp(7)));
+        Button choose = button("Select multiple builds", false);
+        choose.setOnClickListener(v -> chooseBuilds());
+        page.addView(choose);
         addAppDrawer(page);
-        setContentView(scroll);
+    }
+
+    private void devicePanel(LinearLayout page) {
+        page.addView(section("THIS DEVICE"), marginParams(0, 0, 0, dp(6)));
+        LinearLayout info = panel();
+        info.addView(text(Build.MANUFACTURER + "  /  " + Build.MODEL, 17, Color.WHITE, true));
+        info.addView(text("Android " + Build.VERSION.RELEASE + "  ·  API " + Build.VERSION.SDK_INT, 13, MUTED, false), marginParams(0, dp(4), 0, 0));
+        page.addView(info, marginParams(0, 0, 0, dp(13)));
+    }
+
+    private void buildApplyPage(LinearLayout page) {
+        page.addView(text("APPLY", 21, Color.WHITE, true));
+        page.addView(text("Install a launcher build, then choose which Home app Android should use.", 14, MUTED, false), marginParams(0, dp(5), 0, dp(14)));
+        actionCard(page, "1  ·  CHOOSE A BUILD", "Auto setup picks Experimental on Samsung and Universal on other phones. Select both builds if you want to keep both installed.", "Auto setup", this::autoSetup);
+        actionCard(page, "2  ·  INSTALL", "Android opens its own installer for every selected APK. Accept each prompt to finish the install.", "Select builds", this::chooseBuilds);
+        actionCard(page, "3  ·  SET DEFAULT HOME", "Choose Altera or another launcher as the default Home app in Android settings.", "Open Home settings", this::openHomeSettings);
+        page.addView(text("Android controls APK installation and the default Home app. Manager does not silently install or change your default launcher.", 12, MUTED, false), marginParams(0, dp(12), 0, 0));
+    }
+
+    private void buildSettingsPage(LinearLayout page) {
+        page.addView(text("SETTINGS", 21, Color.WHITE, true));
+        page.addView(text("Device profile and Universal compatibility values.", 14, MUTED, false), marginParams(0, dp(5), 0, dp(14)));
+        devicePanel(page);
+        actionCard(page, "UNIVERSAL FEATURE VALUES", "Optional fallbacks for csc: and floating: feature lookups used by compatible Universal builds.", "Edit feature values", this::editFeatureOverride);
+        actionCard(page, "ANDROID HOME", "Open Android's Home app chooser and default launcher settings.", "Open Home settings", this::openHomeSettings);
+    }
+
+    private void buildAboutPage(LinearLayout page) {
+        page.addView(text("ABOUT AL T E R A", 21, Color.WHITE, true));
+        page.addView(text("Altera aims to bring TouchWiz 1.0.0 through One UI 6.1 launchers to Android phones, with generation-matched icon sets, wallpapers, widgets, and animations.", 15, Color.WHITE, false), marginParams(0, dp(10), 0, dp(14)));
+        noteCard(page, "OPEN BETA", "This beta currently contains a TouchWiz Home 6.1.90.9 slice. Historical launcher generations and full feature coverage are still under development.");
+        noteCard(page, "COMPATIBILITY", "Manager cannot grant Samsung signature permissions or reproduce every private Samsung service. Some Samsung widgets and services need privileged system components.");
+        page.addView(text("Manager version 0.1.0-beta.1  ·  Android API 19+", 13, MUTED, false), marginParams(0, dp(12), 0, 0));
+    }
+
+    private void buildCreditsPage(LinearLayout page) {
+        page.addView(text("CREDITS", 21, Color.WHITE, true));
+        noteCard(page, "AL T E R A", "Project direction, Manager app, compatibility bridge, and build tooling by the Altera project.");
+        noteCard(page, "SAMSUNG SOFTWARE", "TouchWiz and One UI names, launcher software, and proprietary artwork belong to Samsung. Samsung APKs and resources are not included in the public source repository.");
+        noteCard(page, "ANDROID", "Built on the Android SDK and AndroidX Core FileProvider. Android is a trademark of Google LLC.");
+        page.addView(text("Launcher APKs must come from sources you are entitled to use.", 13, MUTED, false), marginParams(0, dp(8), 0, 0));
+    }
+
+    private void buildDownloadPage(LinearLayout page) {
+        page.addView(text("DOWNLOAD", 21, Color.WHITE, true));
+        page.addView(text("Beta builds are read from Altera's public BinDB release index.", 14, MUTED, false), marginParams(0, dp(5), 0, dp(14)));
+        actionCard(page, "RECOMMENDED FOR THIS DEVICE", "Samsung phones use Experimental. Other brands use Universal. You'll review the choice before downloading.", "Auto setup", this::autoSetup);
+        actionCard(page, "CHOOSE RELEASES", "Select Experimental, Universal, or both. Each APK is checked against the release index before Android's installer opens.", "Select builds", this::chooseBuilds);
+        noteCard(page, "CURRENT BETA", "TouchWiz Home 6.1.90.9 · Experimental and Universal · debug-signed APKs");
+        Button index = button("Open release index", false);
+        index.setOnClickListener(v -> openWeb(ReleaseClient.INDEX));
+        page.addView(index, marginParams(0, dp(10), 0, 0));
+    }
+
+    private void buildSourcesPage(LinearLayout page) {
+        page.addView(text("SOURCES", 21, Color.WHITE, true));
+        actionCard(page, "AL T E R A SOURCE", "Manager, provider contract, build scripts, and release documentation.", "Open GitHub repository", () -> openWeb("https://github.com/kvxnomxyz/Altera"));
+        actionCard(page, "OPEN BETA RELEASE", "Download the current Manager APK and review beta release notes.", "Open GitHub release", () -> openWeb("https://github.com/kvxnomxyz/Altera/releases/tag/v0.1.0-beta.1"));
+        actionCard(page, "RELEASE INDEX", "Machine-readable index for Experimental and Universal launcher APKs.", "Open BinDB index", () -> openWeb(ReleaseClient.INDEX));
+        actionCard(page, "BINDB RELEASE INDEX", "Machine-readable release metadata with both public APK links, sizes, and hashes.", "Open BinDB index", () -> openWeb(ReleaseClient.INDEX));
+    }
+
+    private void buildErrorPage(LinearLayout page) {
+        page.addView(text("ERROR REPORTING", 21, Color.WHITE, true));
+        page.addView(text("Review the report before sending. Uploads create a private BinDB item by default.", 14, MUTED, false), marginParams(0, dp(5), 0, dp(12)));
+        actionCard(page, "UPLOAD DIAGNOSTICS", "Includes recent Manager actions and exception traces, plus device and Android build details. It does not read other apps' logs.", "Review and upload", this::confirmDiagnostics);
+        Button preview = button("Preview report", false);
+        preview.setOnClickListener(v -> showDiagnosticPreview());
+        page.addView(preview, marginParams(0, dp(8), 0, dp(8)));
+        page.addView(text("A BinDB key with files:upload scope is requested only when you choose to upload. It is not saved by Manager.", 12, MUTED, false));
+    }
+
+    private TextView section(String label) { return text(label, 11, MINT, true); }
+
+    private void actionCard(LinearLayout page, String title, String detail, String action, Runnable callback) {
+        LinearLayout card = panel();
+        card.addView(text(title, 13, MINT, true));
+        card.addView(text(detail, 14, Color.WHITE, false), marginParams(0, dp(6), 0, dp(8)));
+        Button button = button(action, false);
+        button.setOnClickListener(v -> callback.run());
+        card.addView(button);
+        page.addView(card, marginParams(0, 0, 0, dp(9)));
+    }
+
+    private void noteCard(LinearLayout page, String title, String detail) {
+        LinearLayout card = panel();
+        card.addView(text(title, 12, MINT, true));
+        card.addView(text(detail, 14, Color.WHITE, false), marginParams(0, dp(5), 0, 0));
+        page.addView(card, marginParams(0, 0, 0, dp(9)));
+    }
+
+    private void openWeb(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (ActivityNotFoundException e) { recordError("Could not open source URL", e); }
+    }
+
+    private void showDiagnosticPreview() {
+        TextView body = text(diagnosticsText(), 12, Color.WHITE, false);
+        body.setPadding(dp(16), dp(8), dp(16), dp(8));
+        ScrollView scroll = new ScrollView(this); scroll.addView(body);
+        new AlertDialog.Builder(this).setTitle("Diagnostic report preview").setView(scroll)
+                .setNegativeButton("Close", null).setPositiveButton("Upload", (d, w) -> askForBinDbKey(diagnosticsText())).show();
     }
 
     private View variantCard(String name, String description, String packageName) {
@@ -125,7 +267,7 @@ public final class MainActivity extends Activity {
         TextView heading = text(name, 19, Color.WHITE, true);
         row.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
         boolean installed = isInstalled(packageName);
-        TextView status = text(installed ? "INSTALLED" : "NOT BUILT", 10, installed ? MINT : MUTED, true);
+        TextView status = text(installed ? "INSTALLED" : "AVAILABLE", 10, installed ? MINT : MUTED, true);
         row.addView(status);
         card.addView(row);
         TextView desc = text(description, 13, MUTED, false);
@@ -134,8 +276,11 @@ public final class MainActivity extends Activity {
         TextView id = text(packageName, 11, Color.rgb(119, 137, 154), false);
         card.addView(id);
 
-        Button launch = button(installed ? "Launch " + name : "Build needed", !installed);
-        launch.setOnClickListener(v -> launchHome(packageName));
+        Button launch = button(installed ? "Launch" : "Download and install", false);
+        launch.setOnClickListener(v -> {
+            if (installed) launchHome(packageName);
+            else fetchAndSelect(EXPERIMENTAL.equals(packageName) ? "experimental" : "universal");
+        });
         LinearLayout.LayoutParams p = marginParams(0, dp(14), 0, 0);
         card.addView(launch, p);
         return card;
@@ -249,8 +394,8 @@ public final class MainActivity extends Activity {
     private void confirmDiagnostics() {
         String payload = diagnosticsText();
         new AlertDialog.Builder(this).setTitle("Review diagnostic upload")
-                .setMessage("This creates a private BinDB text file containing the Manager version, Android manufacturer/model/API level, recent Manager actions, and captured exception stack traces. It does not collect accounts, contacts, location, or other apps’ logs. The report stays private in BinDB by default. You can review the report before uploading.")
-                .setNegativeButton("Cancel", null).setNeutralButton("Preview", (d, w) -> new AlertDialog.Builder(this).setTitle("Diagnostic preview").setMessage(payload).setPositiveButton("Continue", (x, y) -> askForBinDbKey(payload)).setNegativeButton("Cancel", null).show())
+                .setMessage("This creates a private BinDB text file containing Manager version, device and Android build details, recent Manager actions, and captured exception stack traces. It does not read other apps’ logs. The report stays private in BinDB by default.")
+                .setNegativeButton("Cancel", null).setNeutralButton("Preview", (d, w) -> showDiagnosticPreview())
                 .setPositiveButton("Continue", (d, w) -> askForBinDbKey(payload)).show();
     }
 
@@ -384,7 +529,8 @@ public final class MainActivity extends Activity {
         box.setPadding(dp(17), dp(16), dp(17), dp(16));
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(PANEL);
-        shape.setCornerRadius(dp(19));
+        shape.setCornerRadius(dp(2));
+        shape.setStroke(dp(1), Color.rgb(56, 68, 77));
         box.setBackground(shape);
         return box;
     }
@@ -393,13 +539,6 @@ public final class MainActivity extends Activity {
         Button b = new Button(this);
         b.setAllCaps(false);
         b.setText(label);
-        b.setTextSize(14);
-        b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        b.setTextColor(disabled ? MUTED : BG);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(disabled ? Color.rgb(53, 63, 74) : MINT);
-        background.setCornerRadius(dp(13));
-        b.setBackground(background);
         b.setEnabled(!disabled);
         return b;
     }
