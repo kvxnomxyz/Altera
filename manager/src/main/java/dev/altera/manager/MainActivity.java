@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageInstaller;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.graphics.Color;
@@ -228,6 +229,7 @@ public final class MainActivity extends Activity {
         actionCard(page, "RECOMMENDED FOR THIS DEVICE", "Samsung phones use Experimental. Other brands use Universal. You'll review the choice before downloading.", "Auto setup", this::autoSetup);
         actionCard(page, "CHOOSE RELEASES", "Select Experimental, Universal, or both. Each APK is checked against the release index before Android's installer opens.", "Select builds", this::chooseBuilds);
         noteCard(page, "CURRENT BETA", "TouchWiz Home 6.1.90.9 · Experimental and Universal · debug-signed APKs");
+        noteCard(page, "ANDROID COMPATIBILITY", "These launcher APKs target Android 7.0 (API 24). Newer Android versions or Google Play Protect may warn or block installation. Manager cannot override that system decision.");
         Button index = button("Open release index", false);
         index.setOnClickListener(v -> openWeb(ReleaseClient.INDEX));
         page.addView(index, marginParams(0, dp(10), 0, 0));
@@ -381,6 +383,13 @@ public final class MainActivity extends Activity {
 
     private void installNext() {
         if (installIndex >= installQueue.size()) { Toast.makeText(this, "Selected installer prompts finished", Toast.LENGTH_LONG).show(); return; }
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            try {
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                startActivityForResult(settings, 62);
+            } catch (Exception e) { recordError("Could not open Android install permission settings", e); }
+            return;
+        }
         File apk = installQueue.get(installIndex++);
         try {
             currentAction = "Opened Android installer for " + apk.getName();
@@ -394,7 +403,44 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 61 && installIndex < installQueue.size()) installNext();
+        if (requestCode == 62) {
+            if (Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) installNext();
+            else showInstallMessage("Install permission is still off", "Allow Altera Manager to install apps in Android settings, then tap Auto setup or Download again.");
+            return;
+        }
+        if (requestCode == 61) {
+            File attempted = installQueue.get(Math.max(0, installIndex - 1));
+            String packageName = attempted.getName().startsWith("experimental-") ? EXPERIMENTAL : UNIVERSAL;
+            boolean installed = isPackageInstalled(packageName);
+            int status = data == null ? Integer.MIN_VALUE : data.getIntExtra(PackageInstaller.EXTRA_STATUS, Integer.MIN_VALUE);
+            String statusMessage = data == null ? null : data.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            if (installed || status == PackageInstaller.STATUS_SUCCESS || resultCode == Activity.RESULT_OK) {
+                diagnostics.add("Install succeeded: " + packageName);
+                currentAction = "Installed " + packageName;
+                Toast.makeText(this, "Installed " + (EXPERIMENTAL.equals(packageName) ? "Samsung Experimental" : "Universal"), Toast.LENGTH_LONG).show();
+            } else {
+                String detail = statusMessage == null || statusMessage.trim().isEmpty()
+                        ? (status == PackageInstaller.STATUS_FAILURE_BLOCKED
+                            ? "Android or Google Play Protect blocked this APK. Review the system warning; Manager cannot override it."
+                            : "Android installer result " + resultCode + (status == Integer.MIN_VALUE ? "" : ", status " + status))
+                        : statusMessage + " (status " + status + ", result " + resultCode + ")";
+                diagnostics.add("Install did not complete: " + packageName + " — " + detail);
+                currentAction = "Install failed for " + packageName;
+                showInstallMessage("Installation didn’t complete", detail + "\n\nCheck free storage and Android’s install permission. You can review this result in Error Reporting.");
+            }
+            if (installIndex < installQueue.size()) installNext();
+        }
+    }
+
+    private boolean isPackageInstalled(String packageName) {
+        try { getPackageManager().getPackageInfo(packageName, 0); return true; }
+        catch (PackageManager.NameNotFoundException e) { return false; }
+    }
+
+    private void showInstallMessage(String title, String detail) {
+        runOnUiThread(() -> new AlertDialog.Builder(this).setTitle(title).setMessage(detail)
+                .setPositiveButton("Error Reporting", (d, w) -> { showTab(7); showDiagnosticPreview(); })
+                .setNegativeButton("Close", null).show());
     }
 
     private void recordError(String label, Throwable error) {
