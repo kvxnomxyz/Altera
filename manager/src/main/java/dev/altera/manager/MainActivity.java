@@ -194,6 +194,7 @@ public final class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 File dir = new File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "Altera");
+                if (getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) == null) throw new IllegalStateException("Android did not provide app storage for the downloaded APKs");
                 if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("Could not create the APK download folder");
                 List<File> files = new ArrayList<>();
                 for (ReleaseClient.Release release : releases) {
@@ -257,7 +258,10 @@ public final class MainActivity extends Activity {
         StringBuilder out = new StringBuilder("Altera Manager diagnostic report\n");
         out.append("Manager: ").append(getPackageName()).append(" 0.1.0-beta.1\n")
                 .append("Device: ").append(Build.MANUFACTURER).append(" / ").append(Build.BRAND).append(" / ").append(Build.MODEL).append("\n")
+                .append("Hardware: device=").append(Build.DEVICE).append(" product=").append(Build.PRODUCT).append(" board=").append(Build.BOARD).append("\n")
+                .append("Build: display=").append(Build.DISPLAY).append(" fingerprint=").append(Build.FINGERPRINT).append("\n")
                 .append("Android API: ").append(Build.VERSION.SDK_INT).append(" (" ).append(Build.VERSION.RELEASE).append(")\n")
+                .append("ABIs: ").append(java.util.Arrays.toString(Build.SUPPORTED_ABIS)).append("\n")
                 .append("Current action: ").append(currentAction).append("\n\nRecent diagnostics and verified downloads:\n");
         synchronized (this) { for (String item : diagnostics) out.append(item).append('\n'); }
         return out.toString();
